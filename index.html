@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Assessment</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 20px;
+  background-color: #f0f4f8;
+  user-select: none;
+}
+.container {
+  background-color: white;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+}
+.progress {
+  width: 100%;
+  background-color: #e2e8f0;
+  height: 10px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+}
+.progress-bar {
+  height: 100%;
+  background-color: #5d5bff;
+  width: 0%;
+  border-radius: 5px;
+  transition: width 0.3s ease;
+}
+.timer {
+  text-align: right;
+  color: #e53e3e;
+  font-weight: bold;
+}
+button {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  background-color: #5d5bff;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  margin-top: 20px;
+}
+button:disabled {
+  background-color: #a0aec0;
+  cursor: not-allowed;
+}
+.header {
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+.rules {
+  background-color: #fff5f5;
+  color: #e53e3e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+.rules-header {
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: #e53e3e;
+}
+.rules-list {
+  list-style-type: none;
+  padding-left: 20px;
+  margin: 0;
+}
+.rules-list li {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  position: relative;
+  color: #e53e3e;
+}
+.rules-list li::before {
+  content: "•";
+  color: #e53e3e;
+  font-weight: bold;
+  display: inline-block;
+  width: 10px;
+  margin-left: -10px;
+  position: absolute;
+  left: 0;
+}
+.hidden {
+  display: none;
+}
+.submission-message {
+  text-align: center;
+  font-size: 18px;
+  color: #2d3748;
+  margin-top: 20px;
+}
+.warning-message {
+  background-color: #fff5f5;
+  color: #e53e3e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  text-align: center;
+}
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  justify-content: center;
+  align-items: center;
+}
+.modal-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  width: 400px;
+  text-align: center;
+  box-shadow: 0 2px 15px rgba(0,0,0,0.2);
+}
+.modal-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.modal-buttons button {
+  width: 48%;
+  padding: 10px;
+  margin: 0;
+}
+#proceedButton {
+  background-color: #5d5bff;
+}
+#cancelButton {
+  background-color: #e53e3e;
+}
+.warning-banner {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background-color: #c53030;
+  color: white;
+  padding: 20px 30px;
+  z-index: 9999;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  box-sizing: border-box;
+}
+.warning-banner-title { font-size: 20px; font-weight: bold; margin-bottom: 8px; }
+.warning-banner-body { font-size: 15px; line-height: 1.5; }
+.dnd-checkbox-wrapper {
+  display: flex; align-items: flex-start; gap: 10px;
+  background-color: #fff5f5; border: 1px solid #feb2b2;
+  border-radius: 8px; padding: 14px; margin-top: 16px; margin-bottom: 4px;
+}
+.dnd-checkbox-wrapper input { margin-top: 3px; }
+.dnd-checkbox-wrapper label { font-size: 14px; color: #2d3748; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="warning-banner" id="warningBanner">
+  <div class="warning-banner-title">⚠️ Warning: You left the assessment window</div>
+  <div class="warning-banner-body">
+    This has been recorded. If it happens again, your test will be <strong>automatically submitted with the score you have so far</strong> — unanswered questions will count as wrong.<br>
+    Please keep this window active and do not switch tabs or applications for the remainder of the test.
+  </div>
+</div>
+ 
+<div class="container" id="formContainer">
+  <div class="header">Talent Global Recruitment</div>
+  <h2>Enter Your Information</h2>
+  <p>There are 13 questions, and you have 15 minutes to complete the test. You can't go back to change your answers.</p>
+  <div class="rules">
+    <div class="rules-header">⚠️ IMPORTANT:</div>
+    <ul class="rules-list">
+      <li>Any attempt to leave this tab, use AI tools, search engines, copy&amp;paste, or right-click will result in immediate disqualification and automatic submission (Your answers will be automatically saved as you progress).</li>
+      <li>There is ONLY 1 chance.</li>
+    </ul>
+    <br>
+    <div><strong>📌 NOTE:</strong> This assessment must be completed on a computer. Mobile devices are not supported. Please enable Do Not Disturb mode on your computer before starting to avoid notifications triggering an accidental submission.</div>
+  </div>
+  <form id="userInfoForm">
+    <label for="name">Full Name (use the same name as the one provided in the application form):</label>
+    <input type="text" id="name" required><br><br>
+    <label for="email">Email (use the same email as the one provided in the application form):</label>
+    <input type="email" id="email" required><br><br>
+    <label for="position">Position Applied For:</label>
+    <input type="text" id="position" required><br><br>
+    <div class="dnd-checkbox-wrapper">
+      <input type="checkbox" id="dndConfirm">
+      <label for="dndConfirm">I have enabled Do Not Disturb (Mac) or Focus Assist (Windows) on my computer to prevent notifications during the assessment.</label>
+    </div>
+    <button type="submit" id="startButton" disabled>I Understand & Start Test</button>
+  </form>
+</div>
+ 
+<div class="container hidden" id="quizContainer">
+  <div class="timer" id="timer">Time Remaining: 15:00</div>
+  <div class="progress">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div id="questionContainer"></div>
+  <button id="nextButton">Next Question</button>
+</div>
+ 
+<div class="container hidden" id="submissionContainer">
+  <div class="header">Test Submitted Successfully!</div>
+  <div class="submission-message" id="submissionMessage"></div>
+</div>
+ 
+<div class="modal" id="testConditionsModal">
+  <div class="modal-content">
+    <p>The camera and audio will be activated for randomly selected applicants during the test process. You only have one chance to complete the test. If you close the window, your assessment will be automatically submitted.</p>
+    <div class="modal-buttons">
+      <button id="proceedButton">I acknowledge this test setting</button>
+      <button id="cancelButton">I don't want to proceed</button>
+    </div>
+  </div>
+</div>
+ 
+<script>
+const questions = [
+  { q: "The odometer is to mileage as the compass is to:", options: ["Speed", "Hiking", "Needle", "Direction"], correct: "D" },
+  { q: "Microphone: Loud :: Microscope : ?", options: ["Discover", "Magnify", "See", "Examine"], correct: "B" },
+  { q: "Melt: Liquid :: Freeze : ?", options: ["Solid", "Evaporation", "Water", "Condense"], correct: "A" },
+  { q: "School: Student :: Hospital : ?", options: ["Patient", "Doctor", "Nurse", "Medicine"], correct: "A" },
+  { q: "Binding: Book :: ?", options: ["Display: Museum", "Artist: Carpenter", "Nail: Hammer", "Frame: Picture"], correct: "D" },
+  { q: "If all A are B, and all B are C, then all A are definitely C. This statement is:", options: ["True", "False", "Neither"], correct: "A" },
+  { q: "Each letter represents a unique face of a cube. Which letter is on the face opposite B?", options: ["A", "C", "D", "E", "F"], correct: "D", image: "https://athena666688882.github.io/Talent-Global-Recruiting/q7.png" },
+  { q: "Which box below can be formed by folding the piece of cardboard on the left?", options: ["A", "B", "C", "D"], correct: "B", image: "https://athena666688882.github.io/Talent-Global-Recruiting/q8.png" },
+  { q: "Which of the following five answers can be placed after the second 'to' on the right (the best comparison)?", options: ["A", "B", "C", "D", "E"], correct: "E", image: "https://athena666688882.github.io/Talent-Global-Recruiting/q9.png" },
+  { q: "Which of the boxes below can be formed by folding the piece of cardboard on the left?", options: ["A", "B", "C", "D"], correct: "D", image: "https://athena666688882.github.io/Talent-Global-Recruiting/q10.png" },
+  { q: "Which one is different from the others?", options: ["A", "B", "C", "D", "E"], correct: "A", image: "https://athena666688882.github.io/Talent-Global-Recruiting/q11.png" },
+  { q: "The entire class is lined up in a row. Anthony is the 15th from the left and also the 15th from the right. How many students are there in total in the class?", options: ["15", "25", "29", "30", "31"], correct: "C" },
+  { q: "The length of the train's caboose (rear car) is 6.4 meters; the length of the locomotive equals the length of the caboose plus half the length of a car. The length of a car equals the length of the caboose plus the length of the locomotive. What is the total length of the train's locomotive, car, and caboose?", options: ["25.6m", "36m", "51.2m", "64.4m", "76.2m"], correct: "C" }
+];
+ 
+let currentQuestionIndex = 0;
+let userAnswers = {};
+let timeRemaining = 15 * 60;
+let timerInterval;
+let tabSwitchCount = 0;
+let testSubmitted = sessionStorage.getItem("testSubmitted") === "true";
+ 
+document.getElementById("dndConfirm").addEventListener("change", function() {
+  document.getElementById("startButton").disabled = !this.checked;
+});
+ 
+document.getElementById("userInfoForm").addEventListener("submit", function(event) {
+  event.preventDefault();
+ 
+  const email = document.getElementById("email").value.toLowerCase().trim();
+  const checkUrl = "https://script.google.com/macros/s/AKfycbzuJmLA8taI9Jzemwd7IPPR6V0Ah26cJg3Djd4SVbUX2FGPCQor-J9DuqkwCqqYlb0wHg/exec"
+    + "?action=check&email=" + encodeURIComponent(email);
+ 
+  const btn = document.querySelector("#userInfoForm button");
+  btn.textContent = "Checking authorization...";
+  btn.disabled = true;
+ 
+  fetch(checkUrl)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === "authorized") {
+        sessionStorage.removeItem("testSubmitted");
+        testSubmitted = false;
+        document.getElementById("testConditionsModal").style.display = "flex";
+      } else if (data.status === "already_completed") {
+        alert("We already have a previous submission on file. We will notify the recruiter in charge of your case so they can review your application. We'll reach out as soon as we have any updates.");
+      } else if (data.status === "not_authorized") {
+        alert("⚠️ This email is not authorized to take the assessment. Please make sure you are using the same email address you provided in your application.");
+      } else {
+        alert("Something went wrong. Please try again in a moment.");
+      }
+    })
+    .catch(() => {
+      alert("Connection error. Please check your internet and try again.");
+    })
+    .finally(() => {
+      btn.textContent = "I Understand & Start Test";
+      btn.disabled = !document.getElementById("dndConfirm").checked;
+    });
+});
+ 
+document.getElementById("proceedButton").addEventListener("click", function() {
+  document.getElementById("testConditionsModal").style.display = "none";
+  document.getElementById("formContainer").classList.add("hidden");
+  document.getElementById("quizContainer").classList.remove("hidden");
+  startTimer();
+  showQuestion();
+  updateProgressBar();
+  setupAntiCheatMeasures();
+});
+ 
+document.getElementById("cancelButton").addEventListener("click", function() {
+  // Just close the modal and go back to the form — no submit, no lockout
+  document.getElementById("testConditionsModal").style.display = "none";
+  document.getElementById("formContainer").classList.remove("hidden");
+});
+ 
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeRemaining--;
+    if (timeRemaining <= 0) {
+      clearInterval(timerInterval);
+      submitTest("auto");
+    }
+    updateTimerDisplay();
+  }, 1000);
+}
+ 
+function updateTimerDisplay() {
+  const minutes = Math.floor(timeRemaining / 60);
+  const seconds = timeRemaining % 60;
+  document.getElementById("timer").textContent = `Time Remaining: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+ 
+function showQuestion() {
+  const questionContainer = document.getElementById("questionContainer");
+  const question = questions[currentQuestionIndex];
+  let questionHTML = `<h3>${currentQuestionIndex + 1}. ${question.q}</h3>`;
+  if (question.image) {
+    questionHTML += `
+      <div style="text-align: center; margin: 20px 0;">
+        <img src="${question.image}" alt="Question Image" style="max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
+      </div>
+    `;
+  }
+  questionHTML += question.options.map((opt, i) => `
+    <label><input type="radio" name="q${currentQuestionIndex}" value="${opt}" ${userAnswers[currentQuestionIndex] === opt ? 'checked' : ''}> ${opt}</label><br>
+  `).join("");
+  questionContainer.innerHTML = questionHTML;
+  document.getElementById("nextButton").textContent = currentQuestionIndex === questions.length - 1 ? "Submit Test" : "Next Question";
+  updateProgressBar();
+}
+ 
+function updateProgressBar() {
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  document.getElementById("progressBar").style.width = `${progress}%`;
+}
+ 
+document.getElementById("nextButton").addEventListener("click", function() {
+  saveAnswer();
+  if (currentQuestionIndex < questions.length - 1) {
+    currentQuestionIndex++;
+    showQuestion();
+  } else {
+    submitTest("manual");
+  }
+});
+ 
+function saveAnswer() {
+  const selected = document.querySelector(`input[name="q${currentQuestionIndex}"]:checked`);
+  if (selected) {
+    userAnswers[currentQuestionIndex] = selected.value;
+  }
+}
+ 
+function submitTest(mode) {
+  if (testSubmitted) return;
+  testSubmitted = true;
+  sessionStorage.setItem("testSubmitted", "true");
+ 
+  clearInterval(timerInterval);
+  document.getElementById("quizContainer").classList.add("hidden");
+  document.getElementById("formContainer").classList.add("hidden");
+  document.getElementById("submissionContainer").classList.remove("hidden");
+ 
+  let score = 0;
+  let questionResults = {};
+ 
+  if (mode !== "cancel") {
+    for (let i = 0; i < questions.length; i++) {
+      const userAnswer = userAnswers[i];
+      const correctAnswer = questions[i].options[questions[i].correct.charCodeAt(0) - 65];
+      if (userAnswer === correctAnswer) {
+        score++;
+        questionResults[`Q${i + 1}`] = "Correct";
+      } else {
+        questionResults[`Q${i + 1}`] = "Wrong";
+      }
+    }
+  } else {
+    for (let i = 0; i < questions.length; i++) {
+      questionResults[`Q${i + 1}`] = "Wrong";
+    }
+  }
+ 
+  const formData = {
+    name: document.getElementById("name").value,
+    email: document.getElementById("email").value,
+    position: document.getElementById("position").value,
+    score: score,
+    Q1: questionResults.Q1 || "Wrong",
+    Q2: questionResults.Q2 || "Wrong",
+    Q3: questionResults.Q3 || "Wrong",
+    Q4: questionResults.Q4 || "Wrong",
+    Q5: questionResults.Q5 || "Wrong",
+    Q6: questionResults.Q6 || "Wrong",
+    Q7: questionResults.Q7 || "Wrong",
+    Q8: questionResults.Q8 || "Wrong",
+    Q9: questionResults.Q9 || "Wrong",
+    Q10: questionResults.Q10 || "Wrong",
+    Q11: questionResults.Q11 || "Wrong",
+    Q12: questionResults.Q12 || "Wrong",
+    Q13: questionResults.Q13 || "Wrong"
+  };
+ 
+  const url = new URL("https://script.google.com/macros/s/AKfycbwM3WOt5UdpA3FneouI8QZ3EfFER-ExKYUXmfcWSkkGLjQWD0QeK4P4PNqGjsCcZfUE/exec");
+  url.searchParams.append("name", formData.name);
+  url.searchParams.append("email", formData.email);
+  url.searchParams.append("position", formData.position);
+  url.searchParams.append("score", formData.score);
+  url.searchParams.append("Q1", formData.Q1);
+  url.searchParams.append("Q2", formData.Q2);
+  url.searchParams.append("Q3", formData.Q3);
+  url.searchParams.append("Q4", formData.Q4);
+  url.searchParams.append("Q5", formData.Q5);
+  url.searchParams.append("Q6", formData.Q6);
+  url.searchParams.append("Q7", formData.Q7);
+  url.searchParams.append("Q8", formData.Q8);
+  url.searchParams.append("Q9", formData.Q9);
+  url.searchParams.append("Q10", formData.Q10);
+  url.searchParams.append("Q11", formData.Q11);
+  url.searchParams.append("Q12", formData.Q12);
+  url.searchParams.append("Q13", formData.Q13);
+ 
+  fetch(url, { method: "GET" })
+    .then(response => response.json())
+    .then(data => {
+      if (data.result === "Success") {
+        console.log("Data saved successfully!");
+      } else {
+        console.error("Error saving data:", data.error);
+      }
+    })
+    .catch(error => {
+      console.error("Fetch error:", error);
+    });
+ 
+  let submissionMessage = "";
+  if (mode === "manual") {
+    submissionMessage = `
+      <p>Your test has been submitted. Thank you for completing the assessment!</p>
+      <p>You will be moved forward with an interview if selected for the next step.</p>
+    `;
+  } else if (mode === "auto") {
+    submissionMessage = `
+      <p>Time is up or the window was closed! Your test has been automatically submitted.</p>
+      <p>Thank you for completing the assessment! You will be moved forward with an interview if selected for the next step.</p>
+    `;
+  } else if (mode === "cancel") {
+    submissionMessage = `
+      <p>You have chosen not to proceed with the test. Your application has been submitted without completing the assessment.</p>
+      <p>Thank you for your interest in Talent Global Recruitment.</p>
+    `;
+  }
+ 
+  document.getElementById("submissionMessage").innerHTML = submissionMessage;
+}
+ 
+function showWarningBanner() {
+  const banner = document.getElementById("warningBanner");
+  banner.style.display = "block";
+  setTimeout(() => { banner.style.display = "none"; }, 10000); // 10 seconds
+}
+ 
+function setupAntiCheatMeasures() {
+  window.addEventListener("blur", () => {
+    if (testSubmitted) return;
+    tabSwitchCount++;
+    if (tabSwitchCount === 1) {
+      showWarningBanner(); // big red banner, timer keeps running
+    } else if (tabSwitchCount >= 2) {
+      submitTest("auto"); // submits with the score they have so far
+    }
+  });
+ 
+  document.addEventListener("copy", (e) => {
+    if (testSubmitted) return;
+    e.preventDefault();
+    alert("⚠️ For security reasons, copying and pasting is not allowed during the assessment. Unfortunately, this means your test session has ended. Thank you for your understanding.");
+    submitTest("auto");
+  });
+ 
+  document.addEventListener("cut", (e) => {
+    if (testSubmitted) return;
+    e.preventDefault();
+    alert("⚠️ For security reasons, cutting is not allowed during the assessment. Unfortunately, this means your test session has ended. Thank you for your understanding.");
+    submitTest("auto");
+  });
+ 
+  window.addEventListener("beforeunload", (e) => {
+    if (testSubmitted) return;
+    if (!document.getElementById("quizContainer").classList.contains("hidden")) {
+      submitTest("auto");
+    }
+    e.returnValue = "Your test will be submitted if you close the window. Are you sure?";
+  });
+}
+</script>
+</body>
+</html>
+ 
